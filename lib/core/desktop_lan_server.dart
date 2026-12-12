@@ -19,7 +19,7 @@ class DesktopLanServer {
     await stop();
     if (files.isEmpty) throw ArgumentError('至少需要一个文件');
     if (files.any((file) => file.path == null)) {
-      throw ArgumentError('Windows 文件缺少本地路径');
+      throw ArgumentError('文件缺少本地路径');
     }
 
     var usedFallback = false;

@@ -8,8 +8,10 @@ import '../core/models.dart';
 abstract class FileHostBridge {
   factory FileHostBridge() {
     if (Platform.isAndroid) return AndroidFileHostBridge();
-    if (Platform.isWindows) return WindowsFileHostBridge();
-    throw UnsupportedError('CIA Bridge currently supports Windows and Android');
+    if (Platform.isWindows || Platform.isMacOS) return DesktopFileHostBridge();
+    throw UnsupportedError(
+      'CIA Bridge currently supports Windows, macOS and Android',
+    );
   }
 
   void Function(HostEvent event)? onEvent;
@@ -37,7 +39,10 @@ abstract class FileHostBridge {
   Future<void> stop();
 }
 
-class WindowsFileHostBridge implements FileHostBridge {
+/// Shared by Windows and macOS: files are read from local paths and served by
+/// [DesktopLanServer]; native code only provides `pickFiles` and
+/// `listNeighbors` over `cia_bridge/native`.
+class DesktopFileHostBridge implements FileHostBridge {
   static const _channel = MethodChannel('cia_bridge/native');
   final DesktopLanServer _server = DesktopLanServer();
 
@@ -64,6 +69,16 @@ class WindowsFileHostBridge implements FileHostBridge {
 
   @override
   Future<String> dataDirectory() async {
+    if (Platform.isMacOS) {
+      final home = Platform.environment['HOME'];
+      final directory = Directory(
+        home == null || home.isEmpty
+            ? '${Directory.systemTemp.path}/CIA Bridge'
+            : '$home/Library/Application Support/CIA Bridge',
+      );
+      await directory.create(recursive: true);
+      return directory.path;
+    }
     final base = Platform.environment['LOCALAPPDATA'];
     final directory = Directory(
       base == null || base.isEmpty
@@ -81,7 +96,7 @@ class WindowsFileHostBridge implements FileHostBridge {
     required int length,
   }) async {
     final path = file.path;
-    if (path == null) throw StateError('Windows 文件缺少本地路径');
+    if (path == null) throw StateError('文件缺少本地路径');
     if (offset < 0 || length < 0) throw RangeError('文件读取范围无效');
     final handle = await File(path).open();
     try {
