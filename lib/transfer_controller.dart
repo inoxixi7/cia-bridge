@@ -630,6 +630,8 @@ class TransferController extends ChangeNotifier {
         status = isPatchMode
             ? '连接 3DS 接收端失败：${_cleanError(error)}。请确认接收页面仍保持打开。'
             : '连接 3DS 接收端失败：${_cleanError(error)}。文件服务仍在运行，可切换扫码。';
+        final hint = localNetworkHint(error, isMacOS: Platform.isMacOS);
+        if (hint != null) status = '$status$hint';
     }
     _notify();
   }
@@ -769,4 +771,13 @@ class TransferController extends ChangeNotifier {
     if (patch != null) unawaited(patch.delete());
     super.dispose();
   }
+}
+
+/// macOS reports EHOSTUNREACH (65) when Local Network access is denied for
+/// the app. Returns a hint that points to the setting, or null.
+@visibleForTesting
+String? localNetworkHint(Object? error, {required bool isMacOS}) {
+  if (!isMacOS || error is! SocketException) return null;
+  if (error.osError?.errorCode != 65) return null;
+  return '请在 macOS 系统设置的“本地网络”中打开 CIA Bridge 后重试。';
 }
