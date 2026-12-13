@@ -95,7 +95,7 @@ CIA Bridge 不会为了探测设备而连接 TCP/5000。FBI 会把这种连接�
 flutter build macos --release
 ```
 
-生成的应用位于 `build/macos/Build/Products/Release/CIA Bridge.app`。它没有使用 Developer ID 签名，也未经公证；拷到另一台 Mac 上首次打开时，可能需要在访达中右键选择“打开”。macOS 版已在 Apple Silicon 和真实 3DS 上测试，Intel Mac 尚未测试。
+生成的应用位于 `build/macos/Build/Products/Release/CIA Bridge.app`。它只有临时（ad hoc）签名，没有 Developer ID 签名，也未经公证。下载的副本首次打开会被 macOS 拦截，需要到**系统设置 → 隐私与安全性**中点“仍要打开”。macOS 版已在 Apple Silicon 和真实 3DS 上测试，Intel Mac 尚未测试。
 
 macOS 版不启用 App Sandbox，因为沙盒会拦截接收端发现所用的 UDP 广播。
 

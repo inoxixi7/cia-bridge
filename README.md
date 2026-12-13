@@ -98,7 +98,7 @@ From a terminal on a Mac:
 flutter build macos --release
 ```
 
-The app is written to `build/macos/Build/Products/Release/CIA Bridge.app`. It is not signed with a Developer ID or notarized, so the first launch of a copy moved to another Mac may need **Open** from the Finder context menu. The macOS build has been tested on Apple Silicon with a real 3DS; Intel Macs have not been tested.
+The app is written to `build/macos/Build/Products/Release/CIA Bridge.app`. It is signed ad hoc, not with a Developer ID, and is not notarized. When a downloaded copy is first opened, macOS blocks it; choose **Open Anyway** under **System Settings → Privacy & Security**. The macOS build has been tested on Apple Silicon with a real 3DS; Intel Macs have not been tested.
 
 The macOS app runs outside the App Sandbox, because the sandbox blocks the UDP broadcast used for receiver discovery.
 
