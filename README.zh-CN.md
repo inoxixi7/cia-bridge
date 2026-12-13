@@ -2,13 +2,13 @@
 
 [English](README.md) | 简体中文
 
-CIA Bridge 是一款面向 Nintendo 3DS FBI Remote Install 的现代局域网投送工具，支持 Windows 与 Android。它直接从电脑或手机提供本地文件，通过网络把 URL 推送给 FBI，或生成供 FBI 扫描的二维码。文件只在局域网内传输，不会上传到云端。
+CIA Bridge 是一款面向 Nintendo 3DS FBI Remote Install 的现代局域网投送工具，支持 Windows、macOS 与 Android。它直接从电脑或手机提供本地文件，通过网络把 URL 推送给 FBI，或生成供 FBI 扫描的二维码。文件只在局域网内传输，不会上传到云端。
 
 ![CIA Bridge 设备发现界面](test/goldens/home_page_windows.png)
 
 ## 主要功能
 
-- Windows 与 Android 使用同一套两阶段流程：先选择 3DS，再选择文件并发送。
+- Windows、macOS 与 Android 使用同一套两阶段流程：先选择 3DS，再选择文件并发送。
 - 配合 [CIA Bridge 版 FBI-curl](https://github.com/nicedayzhu/FBI) 精确发现接收状态，并保留 Nintendo OUI、Android 在线候选和手动 IP 回退。
 - 直接流式读取 Windows 文件和 Android `content://` URI，不把完整 CIA 载入内存。
 - 离线显示 CIA 图标、名称、Title ID、版本、区域和内容类型等信息。
@@ -28,6 +28,8 @@ CIA 信息来自文件的 TMD 与可选 SMDH 元数据，解析失败不会阻�
 | Android 7.0+ | `CIA-Bridge-v<版本>-Android.apk` | 侧载安装；GitHub Release 正式包使用项目固定的 release 签名证书。 |
 
 Windows 可执行文件必须与 `data` 目录和 Flutter 运行库保持在一起，不能只复制 `.exe`。
+
+macOS 暂无预编译包，请按[构建](#构建)一节从源码编译。
 
 ## 快速使用
 
@@ -56,11 +58,13 @@ Windows 可执行文件必须与 `data` 目录和 Flutter 运行库保持在一�
 
 ## 自动发现的边界
 
-[CIA Bridge 版 FBI-curl](https://github.com/nicedayzhu/FBI) 仅在网络接收界面打开时回应一个轻量、带版本号的 UDP 发现请求。因此 Windows 和 Android 都能同时确认目标是 3DS，并确认 FBI 正在等待接收。报文格式见[自动发现协议](docs/DISCOVERY_PROTOCOL.md)。
+[CIA Bridge 版 FBI-curl](https://github.com/nicedayzhu/FBI) 仅在网络接收界面打开时回应一个轻量、带版本号的 UDP 发现请求。因此 Windows、macOS 和 Android 都能同时确认目标是 3DS，并确认 FBI 正在等待接收。报文格式见[自动发现协议](docs/DISCOVERY_PROTOCOL.md)。
 
 原版和旧版 FBI 不会公布接收状态，但 CIA Bridge 仍然兼容：在允许读取邻居表的系统上，程序继续采用与 Boop 相同的非破坏性思路，通过 MAC OUI 识别 Nintendo 硬件。
 
 现代 Android 会限制普通应用读取其他局域网设备的 MAC。因此 CIA Bridge 会降级为安全扫描本地 `/24` 网段中的可达地址，并把结果标记为候选。候选不代表已经确认是 Nintendo 3DS，也不代表 FBI 正在等待接收，请与 FBI 屏幕显示的 IP 核对。
+
+macOS 上 CIA Bridge 需要“本地网络”权限，首次启动时系统询问请选择允许。如果已经拒绝，发送时会报“No route to host”，请在**系统设置 → 隐私与安全性 → 本地网络**中打开 CIA Bridge 后重试。
 
 CIA Bridge 不会为了探测设备而连接 TCP/5000。FBI 会把这种连接当作传输请求；如果随后收不到四字节载荷长度，就会在 3DS 上报告错误。
 
@@ -71,6 +75,7 @@ CIA Bridge 不会为了探测设备而连接 TCP/5000。FBI 会把这种连接�
 - Flutter 3.47.9 或兼容的稳定版 Flutter SDK。
 - 构建 Windows 时需要带“使用 C++ 的桌面开发”的 Visual Studio。
 - 构建 Android 时需要 Android SDK 和 JDK 17。
+- 构建 macOS 时需要一台装有 Xcode 的 Mac。
 
 在 PowerShell 中运行：
 
@@ -81,6 +86,18 @@ CIA Bridge 不会为了探测设备而连接 TCP/5000。FBI 会把这种连接�
 工具不在默认位置时，可设置 `CIA_BRIDGE_FLUTTER`、`ANDROID_HOME` 和 `JAVA_HOME`。可用 `-SkipWindows` 或 `-SkipAndroid` 只构建一个平台。脚本会完成依赖解析、静态分析、测试、两个平台的 release 构建，并把结果整理到 `dist/`。
 
 本地未提供 Android 发布密钥时，脚本会把 APK 明确命名为 `CIA-Bridge-v<版本>-Android-local-test.apk`，该包仅用于测试；GitHub Release 工作流要求固定发布密钥，并生成可持续升级的正式签名包。
+
+### macOS
+
+在 Mac 的终端中运行：
+
+```sh
+flutter build macos --release
+```
+
+生成的应用位于 `build/macos/Build/Products/Release/CIA Bridge.app`。它没有使用 Developer ID 签名，也未经公证；拷到另一台 Mac 上首次打开时，可能需要在访达中右键选择“打开”。macOS 版已在 Apple Silicon 和真实 3DS 上测试，Intel Mac 尚未测试。
+
+macOS 版不启用 App Sandbox，因为沙盒会拦截接收端发现所用的 UDP 广播。
 
 ## 文档
 

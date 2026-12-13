@@ -2,13 +2,13 @@
 
 English | [简体中文](README.zh-CN.md)
 
-CIA Bridge is a modern LAN sender for FBI Remote Install on Nintendo 3DS. It runs on Windows and Android, serves files directly from your device, and can either push their local URLs to FBI or generate a QR code. Files stay on your local network and are never uploaded to a cloud service.
+CIA Bridge is a modern LAN sender for FBI Remote Install on Nintendo 3DS. It runs on Windows, macOS, and Android, serves files directly from your device, and can either push their local URLs to FBI or generate a QR code. Files stay on your local network and are never uploaded to a cloud service.
 
 ![CIA Bridge device discovery screen](test/goldens/home_page_windows.png)
 
 ## Highlights
 
-- One two-stage flow on Windows and Android: choose a 3DS, then choose files and send.
+- One two-stage flow on Windows, macOS, and Android: choose a 3DS, then choose files and send.
 - Exact receive-state discovery with the compatible [FBI-curl fork](https://github.com/nicedayzhu/FBI), plus Nintendo OUI, safe Android candidate, and manual-IP fallbacks.
 - Direct streaming from Windows files and Android `content://` URIs without loading an entire CIA into memory.
 - Offline CIA details such as title icon, localized name, Title ID, version, region, and content type.
@@ -28,6 +28,8 @@ Download the current Windows x64 portable package or Android APK from [GitHub Re
 | Android 7.0+ | `CIA-Bridge-v<version>-Android.apk` | Side-load the APK. GitHub Release packages use the project's persistent release certificate. |
 
 The Windows executable must remain beside its `data` directory and Flutter runtime files. Do not copy only the `.exe`.
+
+There is no prebuilt macOS package yet; build it from source as described in [Build](#build).
 
 ## Quick start
 
@@ -56,11 +58,13 @@ The receiver preserves files absent from the ZIP and skips SD writes for identic
 
 ## Device discovery limits
 
-The CIA Bridge-compatible [FBI-curl fork](https://github.com/nicedayzhu/FBI) replies to a small versioned UDP discovery request only while its network receiver is open. CIA Bridge therefore knows both that the target is a 3DS and that FBI is ready, on Windows and Android. The wire format is documented in [the discovery protocol specification](docs/DISCOVERY_PROTOCOL.md).
+The CIA Bridge-compatible [FBI-curl fork](https://github.com/nicedayzhu/FBI) replies to a small versioned UDP discovery request only while its network receiver is open. CIA Bridge therefore knows both that the target is a 3DS and that FBI is ready, on Windows, macOS, and Android. The wire format is documented in [the discovery protocol specification](docs/DISCOVERY_PROTOCOL.md).
 
 Stock and older FBI builds do not advertise their receive state. CIA Bridge remains compatible: on systems that expose the neighbor table, it follows Boop's non-destructive approach and identifies Nintendo hardware by MAC OUI.
 
 Modern Android restricts access to other LAN devices' MAC addresses. CIA Bridge therefore falls back to a safe reachability scan of the local `/24` subnet and labels the results as candidates. A candidate is not proof that the device is a Nintendo 3DS or that FBI is waiting; compare it with the IP shown by FBI.
+
+On macOS, CIA Bridge needs Local Network access. Allow it when macOS asks on first launch. If it was denied, sending fails with "No route to host"; turn on CIA Bridge under **System Settings → Privacy & Security → Local Network** and try again.
 
 CIA Bridge never opens TCP/5000 merely to probe a device. FBI accepts such a connection as a transfer request and would report an error when the expected four-byte payload length does not arrive.
 
@@ -71,6 +75,7 @@ Requirements:
 - Flutter 3.47.9 or a compatible stable Flutter SDK.
 - Visual Studio with Desktop development with C++ for Windows builds.
 - Android SDK and JDK 17 for Android builds.
+- Xcode on a Mac for macOS builds.
 
 From PowerShell:
 
@@ -84,6 +89,18 @@ Without Android release credentials, the local script explicitly names its APK
 `CIA-Bridge-v<version>-Android-local-test.apk`; it is for testing only. The GitHub Release
 workflow requires the persistent release key and produces the upgradable,
 officially signed package.
+
+### macOS
+
+From a terminal on a Mac:
+
+```sh
+flutter build macos --release
+```
+
+The app is written to `build/macos/Build/Products/Release/CIA Bridge.app`. It is not signed with a Developer ID or notarized, so the first launch of a copy moved to another Mac may need **Open** from the Finder context menu. The macOS build has been tested on Apple Silicon with a real 3DS; Intel Macs have not been tested.
+
+The macOS app runs outside the App Sandbox, because the sandbox blocks the UDP broadcast used for receiver discovery.
 
 ## Documentation
 
